@@ -1,7 +1,7 @@
 cask "kanata" do
   # version and sha256 are updated by .github/workflows/build-kanata.yml.
-  version "1.12.0"
-  sha256 "0bb0c10b9d9fcfe3ed96424fd487ed9a5f7631d05982aebea1f22e3718f23fd9"
+  version "1.12.0.1"
+  sha256 "ba74713a85630555abde0bcdcd669053e1213108e91c614d8a57b11dddd5db9e"
 
   url "https://github.com/bxm156/homebrew-kanata/releases/download/kanata-v#{version}/Kanata-#{version}.zip"
   name "Kanata"
