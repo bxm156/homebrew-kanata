@@ -38,6 +38,15 @@ gh workflow run build-kanata.yml -R bxm156/homebrew-kanata
 gh workflow run build-kanata.yml -R bxm156/homebrew-kanata -f version=1.13.0
 ```
 
+To build a patched kanata, give the fork and its branch, and a version above upstream's so the daily check leaves it in place:
+
+```sh
+gh workflow run build-kanata.yml -R bxm156/homebrew-kanata \
+  -f source=bxm156/kanata -f ref=v1.12.0-resend-dropped-releases -f version=1.12.0.1
+```
+
+The daily check still builds upstream's next release when it comes out, which replaces the patched build.
+
 GitHub pauses scheduled workflows in a repository with no activity for 60 days; re-enable it from the Actions tab if that happens.
 
 ## Signing

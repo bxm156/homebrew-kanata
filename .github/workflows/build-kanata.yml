@@ -6,7 +6,10 @@ name: Build and sign kanata
 #
 # Runs once a day and builds only when upstream has released a kanata version
 # newer than the one in the cask. It can also be started by hand, optionally
-# for a specific version.
+# for a specific version, and from another repository and ref, such as a
+# patched fork: give a version that sorts above upstream's (1.12.0.1 for a
+# patch on 1.12.0) so the daily check does not replace it. The daily check
+# still builds upstream's next release when it comes out, without the patch.
 #
 # Every release has the same bundle identifier and the same signer. macOS ties
 # a privacy grant (Input Monitoring, Accessibility) to that pair rather than
@@ -26,6 +29,15 @@ on:
     inputs:
       version:
         description: "kanata version to build, without the leading v. Leave empty to build the latest upstream release if it is newer than the cask."
+        required: false
+        type: string
+      source:
+        description: "Repository to build from. Change it only to build a patched fork."
+        required: false
+        default: jtroo/kanata
+        type: string
+      ref:
+        description: "Branch, tag or commit of that repository to build. Leave empty for the tag v<version>."
         required: false
         type: string
       notarize:
@@ -83,6 +95,9 @@ jobs:
     runs-on: macos-26 # Apple silicon
     env:
       VERSION: ${{ needs.check.outputs.version }}
+      # Scheduled runs have no inputs: upstream, at the version's tag.
+      SOURCE: ${{ inputs.source || 'jtroo/kanata' }}
+      REF: ${{ inputs.ref || format('v{0}', needs.check.outputs.version) }}
       TAG: kanata-v${{ needs.check.outputs.version }}
       ASSET: Kanata-${{ needs.check.outputs.version }}.zip
     steps:
@@ -92,8 +107,8 @@ jobs:
       - name: Check out kanata source
         uses: actions/checkout@v7
         with:
-          repository: jtroo/kanata
-          ref: v${{ needs.check.outputs.version }}
+          repository: ${{ env.SOURCE }}
+          ref: ${{ env.REF }}
           path: kanata-src
           persist-credentials: false
 
@@ -149,7 +164,7 @@ jobs:
           ditto -c -k --keepParent Kanata.app "$ASSET"
           # Create the release, or replace the asset if it already exists.
           gh release create "$TAG" "$ASSET" --title "kanata $VERSION" \
-            --notes "Kanata.app $VERSION for Apple silicon, built from https://github.com/jtroo/kanata/tree/v$VERSION and signed." \
+            --notes "Kanata.app $VERSION for Apple silicon, built from https://github.com/$SOURCE/tree/$REF and signed." \
             || gh release upload "$TAG" "$ASSET" --clobber
 
       - name: Point the cask at the release
