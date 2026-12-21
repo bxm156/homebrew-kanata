@@ -5,15 +5,17 @@ cask "kanata" do
 
   url "https://github.com/bxm156/homebrew-kanata/releases/download/kanata-v#{version}/Kanata-#{version}.zip"
   name "Kanata"
-  desc "Keyboard remapper, built from upstream source and signed"
+  desc "Keyboard remapper, built from the bxm156/kanata fork and signed"
   homepage "https://github.com/jtroo/kanata"
 
-  # Tells `brew livecheck` where new versions come from: upstream's latest
-  # release (pre-releases are skipped), not this tap's own releases. The build
-  # workflow uses it to decide when to build.
+  # Tells `brew livecheck` where new versions come from: version tags of the
+  # fork that every build comes from (v1.13.0.1; anything else, such as a
+  # pre-release tag, is skipped), not upstream or this tap's own releases.
+  # The build workflow uses it to decide when to build.
   livecheck do
-    url "https://github.com/jtroo/kanata"
-    strategy :github_latest
+    url "https://github.com/bxm156/kanata.git"
+    strategy :git
+    regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
   depends_on arch: :arm64
