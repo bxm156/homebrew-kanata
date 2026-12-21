@@ -1,15 +1,17 @@
 name: Build and sign kanata
 
-# Builds kanata from an upstream release tag, wraps it in Kanata.app, signs
-# (and notarizes) it, publishes it as a release in this repository, and points
-# Casks/kanata.rb at it.
+# Builds kanata from a version tag of the fork bxm156/kanata, wraps it in
+# Kanata.app, signs (and notarizes) it, publishes it as a release in this
+# repository, and points Casks/kanata.rb at it.
 #
-# Runs once a day and builds only when upstream has released a kanata version
-# newer than the one in the cask. It can also be started by hand, optionally
-# for a specific version, and from another repository and ref, such as a
-# patched fork: give a version that sorts above upstream's (1.12.0.1 for a
-# patch on 1.12.0) so the daily check does not replace it. The daily check
-# still builds upstream's next release when it comes out, without the patch.
+# Every build comes from the fork, never from upstream jtroo/kanata, so a
+# build always carries the fork's patches. To ship a new upstream release,
+# merge it into the fork and push a version tag there (v1.13.0.1 for the
+# first patched build of upstream 1.13.0).
+#
+# Runs once a day and builds only when the fork has a version tag newer than
+# the version in the cask. It can also be started by hand, optionally for a
+# specific version, and from a branch or commit of the fork instead of a tag.
 #
 # Every release has the same bundle identifier and the same signer. macOS ties
 # a privacy grant (Input Monitoring, Accessibility) to that pair rather than
@@ -28,16 +30,11 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "kanata version to build, without the leading v. Leave empty to build the latest upstream release if it is newer than the cask."
+        description: "kanata version to build, without the leading v. Leave empty to build the fork's newest version tag if it is newer than the cask."
         required: false
-        type: string
-      source:
-        description: "Repository to build from. Change it only to build a patched fork."
-        required: false
-        default: jtroo/kanata
         type: string
       ref:
-        description: "Branch, tag or commit of that repository to build. Leave empty for the tag v<version>."
+        description: "Branch, tag or commit of bxm156/kanata to build. Leave empty for the tag v<version>."
         required: false
         type: string
       notarize:
@@ -78,10 +75,10 @@ jobs:
             exit 0
           fi
 
-          # Shows the cask's version and upstream's latest in the log.
+          # Shows the cask's version and the fork's newest version tag in the log.
           brew livecheck --cask bxm156/kanata/kanata
 
-          # With --newer-only the list is empty unless upstream is newer.
+          # With --newer-only the list is empty unless the fork's tag is newer.
           LATEST="$(brew livecheck --cask --newer-only --json bxm156/kanata/kanata | jq -r '.[0].version.latest // empty')"
           if [ -n "$LATEST" ]; then
             echo "version=$LATEST" >> "$GITHUB_OUTPUT"
@@ -95,8 +92,8 @@ jobs:
     runs-on: macos-26 # Apple silicon
     env:
       VERSION: ${{ needs.check.outputs.version }}
-      # Scheduled runs have no inputs: upstream, at the version's tag.
-      SOURCE: ${{ inputs.source || 'jtroo/kanata' }}
+      # Always the fork. Scheduled runs have no inputs: the version's tag.
+      SOURCE: bxm156/kanata
       REF: ${{ inputs.ref || format('v{0}', needs.check.outputs.version) }}
       TAG: kanata-v${{ needs.check.outputs.version }}
       ASSET: Kanata-${{ needs.check.outputs.version }}.zip

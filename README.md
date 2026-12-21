@@ -1,6 +1,6 @@
 # Signed kanata tap
 
-A Homebrew tap that ships [kanata](https://github.com/jtroo/kanata) as a signed `Kanata.app` for Apple silicon Macs. A GitHub Actions workflow builds kanata from the upstream source, wraps it in an app bundle, signs it, and publishes it here; the cask installs it to `/Applications`.
+A Homebrew tap that ships [kanata](https://github.com/jtroo/kanata) as a signed `Kanata.app` for Apple silicon Macs. A GitHub Actions workflow builds kanata from the fork [bxm156/kanata](https://github.com/bxm156/kanata), which is upstream plus a few patches, wraps it in an app bundle, signs it, and publishes it here; the cask installs it to `/Applications`.
 
 ## Why
 
@@ -27,25 +27,36 @@ Grant **Kanata** Input Monitoring and Accessibility in System Settings → Priva
 
 ## New kanata versions
 
-The workflow runs once a day. It uses `brew livecheck` and the cask's `livecheck` block to compare the latest upstream kanata release (pre-releases are ignored) with the version in the cask and, if upstream is newer, builds, signs and publishes it. Scheduled builds are signed but not notarized.
+Every build comes from the fork `bxm156/kanata`, never from upstream directly, so each one carries the fork's patches. To ship a new upstream release, bring it into the fork and tag the result there, with one more number after upstream's version:
+
+```sh
+# in a clone of bxm156/kanata, with jtroo/kanata as the remote "upstream"
+git fetch upstream --no-tags
+git checkout -b v1.13.0-patched <upstream's v1.13.0 commit>
+git cherry-pick <the patch commits>
+git tag v1.13.0.1
+git push origin v1.13.0-patched v1.13.0.1
+```
+
+Do not push upstream's own tags to the fork: the workflow builds any version tag it finds there.
+
+The workflow runs once a day. It uses `brew livecheck` and the cask's `livecheck` block to compare the fork's newest version tag (tags that are not plain versions, such as pre-releases, are ignored) with the version in the cask and, if the tag is newer, builds, signs and publishes it. Scheduled builds are signed but not notarized.
 
 On your Mac, pick up a new build with `brew update && brew upgrade --cask kanata`, then restart kanata.
 
-To build by hand, for the latest release or a specific version:
+To build by hand, for the fork's newest tag or a specific version:
 
 ```sh
 gh workflow run build-kanata.yml -R bxm156/homebrew-kanata
-gh workflow run build-kanata.yml -R bxm156/homebrew-kanata -f version=1.13.0
+gh workflow run build-kanata.yml -R bxm156/homebrew-kanata -f version=1.13.0.1
 ```
 
-To build a patched kanata, give the fork and its branch, and a version above upstream's so the daily check leaves it in place:
+To build a branch or commit of the fork that has no tag yet, give it as `ref` together with the version to publish it as:
 
 ```sh
 gh workflow run build-kanata.yml -R bxm156/homebrew-kanata \
-  -f source=bxm156/kanata -f ref=v1.12.0-resend-dropped-releases -f version=1.12.0.1
+  -f ref=v1.13.0-patched -f version=1.13.0.1
 ```
-
-The daily check still builds upstream's next release when it comes out, which replaces the patched build.
 
 GitHub pauses scheduled workflows in a repository with no activity for 60 days; re-enable it from the Actions tab if that happens.
 
@@ -65,4 +76,4 @@ The three `ASC_*` secrets are only needed for notarization. Run the workflow wit
 
 To check an installed copy: `codesign -dvv /Applications/Kanata.app`.
 
-kanata is licensed LGPL-3.0-only; each release is built from the matching upstream tag, and the licence is included in the bundle.
+kanata is licensed LGPL-3.0-only; each release's notes link to the fork tag or branch it was built from, and the licence is included in the bundle.
